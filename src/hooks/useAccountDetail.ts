@@ -52,7 +52,7 @@ export interface UseAccountDetailState {
  * Reactive hook for a single account's profile and transaction history.
  */
 export function useAccountDetail(accountId: string, db?: SpendlyDb): UseAccountDetailState {
-  const { revision, refresh } = useDbRefresh(['accounts', 'transactions']);
+  const { revision, refresh } = useDbRefresh(['accounts', 'transactions', 'savings_entries']);
 
   const state = useMemo(() => {
     void revision;

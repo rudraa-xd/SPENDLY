@@ -114,6 +114,56 @@ export const deleteTransactionInputSchema = z.object({
   id: uuidSchema,
 });
 
+export const nullableOptionalNoteSchema = z.union([optionalNoteSchema, z.null()]);
+
+export const saveFromMainInputSchema = z.object({
+  accountId: uuidSchema,
+  amountPaise: positivePaiseSchema,
+  note: nullableOptionalNoteSchema.optional(),
+  occurredAt: utcIsoTimestampSchema.optional(),
+});
+
+export const releaseToMainInputSchema = z.object({
+  accountId: uuidSchema,
+  amountPaise: positivePaiseSchema,
+  note: nullableOptionalNoteSchema.optional(),
+  occurredAt: utcIsoTimestampSchema.optional(),
+});
+
+export const getSavingsSummaryInputSchema = z
+  .object({
+    accountId: accountScopeSchema.optional().default('ALL'),
+  })
+  .optional()
+  .default({ accountId: 'ALL' });
+
+export const listSavingsEntriesInputSchema = z
+  .object({
+    accountId: accountScopeSchema.optional().default('ALL'),
+    monthKey: monthKeySchema.optional(),
+  })
+  .optional()
+  .default({ accountId: 'ALL' });
+
+export const updateSavingsEntryInputSchema = z
+  .object({
+    id: uuidSchema,
+    amountPaise: positivePaiseSchema.optional(),
+    note: nullableOptionalNoteSchema.optional(),
+    occurredAt: utcIsoTimestampSchema.optional(),
+  })
+  .refine(
+    (data) =>
+      data.amountPaise !== undefined || data.note !== undefined || data.occurredAt !== undefined,
+    {
+      message: 'At least one field (amountPaise, note, or occurredAt) must be provided.',
+    },
+  );
+
+export const deleteSavingsEntryInputSchema = z.object({
+  id: uuidSchema,
+});
+
 export const listByMonthInputSchema = z.object({
   accountId: accountScopeSchema.optional().default('ALL'),
   monthKey: monthKeySchema,

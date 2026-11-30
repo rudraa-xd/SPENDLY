@@ -78,7 +78,7 @@ const EMPTY_DASHBOARD: DashboardSnapshot = {
  * Reactive hook for the SPENDLY Dashboard.
  */
 export function useDashboard(currentMonthKey: string, db?: SpendlyDb): UseDashboardState {
-  const { revision, refresh } = useDbRefresh(['accounts', 'transactions']);
+  const { revision, refresh } = useDbRefresh(['accounts', 'transactions', 'savings_entries']);
 
   const state = useMemo(() => {
     void revision;

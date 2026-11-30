@@ -1,10 +1,16 @@
 import {
   createAccountInputSchema,
   createTransactionInputSchema,
+  deleteSavingsEntryInputSchema,
+  getSavingsSummaryInputSchema,
   listByMonthInputSchema,
+  listSavingsEntriesInputSchema,
   monthKeySchema,
   optionalNoteSchema,
+  releaseToMainInputSchema,
+  saveFromMainInputSchema,
   updateAccountInputSchema,
+  updateSavingsEntryInputSchema,
   updateTransactionInputSchema,
 } from '@/lib/validators';
 
@@ -87,5 +93,41 @@ describe('Zod input validators', () => {
 
     expect(optionalNoteSchema.parse('   ')).toBeNull();
     expect(optionalNoteSchema.parse('  Emergency fund  ')).toBe('Emergency fund');
+  });
+
+  it('validates savings deposit, release, query, update, and delete schemas', () => {
+    const dep = saveFromMainInputSchema.safeParse({
+      accountId: VALID_UUID,
+      amountPaise: 5000,
+      note: '   Goal   ',
+      occurredAt: '2026-11-29T21:55:00+05:30',
+    });
+    expect(dep.success).toBe(true);
+    if (dep.success) {
+      expect(dep.data.note).toBe('Goal');
+      expect(dep.data.occurredAt).toBe('2026-11-29T16:25:00.000Z');
+    }
+
+    expect(
+      releaseToMainInputSchema.safeParse({ accountId: VALID_UUID, amountPaise: 0 }).success,
+    ).toBe(false);
+
+    const summaryScope = getSavingsSummaryInputSchema.safeParse({});
+    expect(summaryScope.success).toBe(true);
+    if (summaryScope.success) {
+      expect(summaryScope.data.accountId).toBe('ALL');
+    }
+
+    const entriesFilter = listSavingsEntriesInputSchema.safeParse({ monthKey: '2026-11' });
+    expect(entriesFilter.success).toBe(true);
+    if (entriesFilter.success) {
+      expect(entriesFilter.data.accountId).toBe('ALL');
+    }
+
+    expect(updateSavingsEntryInputSchema.safeParse({ id: VALID_UUID }).success).toBe(false);
+    expect(updateSavingsEntryInputSchema.safeParse({ id: VALID_UUID, note: '   ' }).success).toBe(
+      true,
+    );
+    expect(deleteSavingsEntryInputSchema.safeParse({ id: VALID_UUID }).success).toBe(true);
   });
 });

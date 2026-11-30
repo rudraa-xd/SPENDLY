@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { addDatabaseChangeListener } from 'expo-sqlite';
 
-export type WatchedTable = 'accounts' | 'transactions';
+export type WatchedTable = 'accounts' | 'transactions' | 'savings_entries';
 
 /**
  * Reactive refresh trigger backed by expo-sqlite's `onDatabaseChange` listener

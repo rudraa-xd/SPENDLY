@@ -2,7 +2,9 @@ import { loadAccountDetailSnapshot } from '@/hooks/useAccountDetail';
 import { loadAccountsSnapshot } from '@/hooks/useAccounts';
 import { loadDashboardSnapshot } from '@/hooks/useDashboard';
 import { loadMonthLedgerSnapshot } from '@/hooks/useMonthEntries';
+import { loadSavingsSnapshot } from '@/hooks/useSavings';
 import { archiveAccount, createAccount } from '@/services/accountService';
+import { releaseToMain, saveFromMain } from '@/services/savingsService';
 import { addMoney, withdrawMoney } from '@/services/transactionService';
 import { createMigratedTestDb, type TestDatabaseHandle } from './helpers/testDb';
 
@@ -126,6 +128,66 @@ describe('UI hook data loaders (real SQLite integration)', () => {
     if (archivedDetail.ok) {
       expect(archivedDetail.data.account.archivedAt).not.toBeNull();
       expect(archivedDetail.data.transactions).toEqual([]);
+    }
+  });
+
+  it('loads savings snapshot and preserves dashboard invariance across deposits and releases', () => {
+    createAccount({ name: 'SBI', openingBalancePaise: 100000 }, handle.db, { id: ACCT_A });
+    createAccount({ name: 'Cash', openingBalancePaise: 50000 }, handle.db, { id: ACCT_B });
+
+    addMoney(
+      {
+        accountId: ACCT_A,
+        amountPaise: 20000,
+        reason: 'Bonus',
+        occurredAt: '2026-11-05T10:00:00.000Z',
+      },
+      handle.db,
+    );
+    saveFromMain(
+      {
+        accountId: ACCT_A,
+        amountPaise: 45000,
+        note: 'Emergency',
+        occurredAt: '2026-11-06T10:00:00.000Z',
+      },
+      handle.db,
+    );
+    releaseToMain(
+      {
+        accountId: ACCT_A,
+        amountPaise: 10000,
+        note: 'Partial',
+        occurredAt: '2026-11-07T10:00:00.000Z',
+      },
+      handle.db,
+    );
+
+    const dash = loadDashboardSnapshot('2026-11', handle.db);
+    expect(dash.ok).toBe(true);
+    if (dash.ok) {
+      expect(dash.data.totalAvailablePaise).toBe(135000);
+      expect(dash.data.totalSavingsPaise).toBe(35000);
+      expect(dash.data.totalTrackedPaise).toBe(170000);
+      // Savings deposit/release must not inflate ordinary income/expenses on Dashboard.
+      expect(dash.data.monthAddedPaise).toBe(20000);
+      expect(dash.data.monthWithdrawnPaise).toBe(0);
+    }
+
+    const savingsAll = loadSavingsSnapshot('ALL', undefined, handle.db);
+    expect(savingsAll.ok).toBe(true);
+    if (savingsAll.ok) {
+      expect(savingsAll.data.summary.totalSavingsPaise).toBe(35000);
+      expect(savingsAll.data.summary.totalDepositedPaise).toBe(45000);
+      expect(savingsAll.data.summary.totalReleasedPaise).toBe(10000);
+      expect(savingsAll.data.entries).toHaveLength(2);
+    }
+
+    const savingsAcctB = loadSavingsSnapshot(ACCT_B, undefined, handle.db);
+    expect(savingsAcctB.ok).toBe(true);
+    if (savingsAcctB.ok) {
+      expect(savingsAcctB.data.summary.totalSavingsPaise).toBe(0);
+      expect(savingsAcctB.data.entries).toEqual([]);
     }
   });
 });

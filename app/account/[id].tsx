@@ -128,7 +128,10 @@ export default function AccountDetailScreen() {
             </View>
             <View style={styles.metaCell}>
               <Text style={styles.metaLabel}>Savings</Text>
-              <Text style={[styles.metaValue, { color: COLORS.savingsBlue }]}>
+              <Text
+                style={[styles.metaValue, { color: COLORS.savingsBlue }]}
+                testID="account-detail-savings"
+              >
                 {formatINR(account.savingsPaise)}
               </Text>
             </View>
@@ -211,33 +214,63 @@ export default function AccountDetailScreen() {
         ) : null}
 
         {!isArchived ? (
-          <View style={styles.quickEntryRow}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                router.push({
-                  pathname: '/entry/[kind]',
-                  params: { kind: 'add', accountId: account.id },
-                })
-              }
-              style={[styles.entryBtn, { backgroundColor: COLORS.addGreen }]}
-              testID="account-add-money"
-            >
-              <Text style={styles.entryBtnText}>+ Add Money</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                router.push({
-                  pathname: '/entry/[kind]',
-                  params: { kind: 'withdraw', accountId: account.id },
-                })
-              }
-              style={[styles.entryBtn, { backgroundColor: COLORS.withdrawRed }]}
-              testID="account-withdraw"
-            >
-              <Text style={styles.entryBtnText}>− Withdraw</Text>
-            </Pressable>
+          <View style={styles.actionsStack}>
+            <View style={styles.quickEntryRow}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: '/entry/[kind]',
+                    params: { kind: 'add', accountId: account.id },
+                  })
+                }
+                style={[styles.entryBtn, { backgroundColor: COLORS.addGreen }]}
+                testID="account-add-money"
+              >
+                <Text style={styles.entryBtnText}>+ Add Money</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: '/entry/[kind]',
+                    params: { kind: 'withdraw', accountId: account.id },
+                  })
+                }
+                style={[styles.entryBtn, { backgroundColor: COLORS.withdrawRed }]}
+                testID="account-withdraw"
+              >
+                <Text style={styles.entryBtnText}>− Withdraw</Text>
+              </Pressable>
+            </View>
+            <View style={styles.quickEntryRow}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: '/savings-transfer',
+                    params: { mode: 'deposit', accountId: account.id },
+                  })
+                }
+                style={[styles.entryBtn, styles.saveSavingsBtn]}
+                testID="account-save-savings"
+              >
+                <Text style={styles.saveSavingsBtnText}>◈ Save to Savings</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: '/savings-transfer',
+                    params: { mode: 'release', accountId: account.id },
+                  })
+                }
+                style={[styles.entryBtn, styles.releaseSavingsBtn]}
+                testID="account-release-savings"
+              >
+                <Text style={styles.releaseSavingsBtnText}>↩ Release Savings</Text>
+              </Pressable>
+            </View>
           </View>
         ) : null}
 
@@ -446,6 +479,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.primaryText,
   },
+  actionsStack: {
+    gap: SPACING.sm,
+  },
   quickEntryRow: {
     flexDirection: 'row',
     gap: SPACING.md,
@@ -461,6 +497,26 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: COLORS.primaryText,
+  },
+  saveSavingsBtn: {
+    backgroundColor: COLORS.savingsBlueBg,
+    borderWidth: 1,
+    borderColor: COLORS.savingsBlue,
+  },
+  saveSavingsBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.savingsBlue,
+  },
+  releaseSavingsBtn: {
+    backgroundColor: COLORS.warningBg,
+    borderWidth: 1,
+    borderColor: COLORS.savingsGold,
+  },
+  releaseSavingsBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.savingsGold,
   },
   historySection: {
     gap: SPACING.sm,

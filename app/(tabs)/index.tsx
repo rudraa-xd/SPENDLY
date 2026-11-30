@@ -38,6 +38,22 @@ export default function DashboardScreen() {
     }
   };
 
+  const openSavingsModal = (mode: 'deposit' | 'release') => {
+    const preferredAccount =
+      selectedAccountScope !== 'ALL' && data.accounts.some((a) => a.id === selectedAccountScope)
+        ? selectedAccountScope
+        : data.accounts[0]?.id;
+
+    if (preferredAccount) {
+      router.push({
+        pathname: '/savings-transfer',
+        params: { mode, accountId: preferredAccount },
+      });
+    } else {
+      router.push({ pathname: '/savings-transfer', params: { mode } });
+    }
+  };
+
   const openEditModal = (txn: Transaction) => {
     router.push({
       pathname: '/entry/[kind]',
@@ -84,6 +100,7 @@ export default function DashboardScreen() {
               disabled={!hasAccounts}
               onAddMoney={() => openEntryModal('add')}
               onWithdraw={() => openEntryModal('withdraw')}
+              onSave={() => openSavingsModal('deposit')}
             />
 
             {!hasAccounts ? (

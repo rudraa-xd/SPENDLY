@@ -75,6 +75,10 @@ export default function RootLayout() {
         />
         <Stack.Screen name="account/[id]" options={{ title: 'Account Details' }} />
         <Stack.Screen name="entry/[kind]" options={{ presentation: 'modal', title: 'Entry' }} />
+        <Stack.Screen
+          name="savings-transfer"
+          options={{ presentation: 'modal', title: 'Savings Transfer' }}
+        />
       </Stack>
     </SafeAreaProvider>
   );

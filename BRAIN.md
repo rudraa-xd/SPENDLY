@@ -6,7 +6,7 @@
 - **Product model**: 100% manual virtual money tracking. Users create virtual accounts (e.g., Account A, Cash, SBI) with manual opening balances in INR. No real bank APIs, credentials, or institution logins.
 - **Core features**: Virtual accounts, Dashboard (total available balance, total savings, total tracked money, current month additions/withdrawals, recent transactions), Add Money (green), Withdraw (red), Monthly Ledger (`WITHDRAW | ADD ON`, individual account or All Accounts view, historical month navigation), separate Savings section & ledger (`"Withdraw to Savings"` / `"Released from Savings"`), Reports (monthly, account-wise, all-time), edit/delete with chronological recalculation, JSON backup/restore, optional device biometric/credential App Lock.
 - **Stack**: React Native + Expo + TypeScript (strict) + Expo Router + `expo-sqlite` + Drizzle ORM + Zod + Zustand + Jest. Offline-only MVP, no backend.
-- **Status**: PHASE 1 COMPLETE (Milestone 1.5 Core UI verified; awaiting review before Phase 2). Last updated: 2026-11-30.
+- **Status**: PHASE 2 SAVINGS SYSTEM IMPLEMENTED (`savingsService`, Savings tab, transfer/edit/delete modal, Dashboard & Account Details savings integration verified; Reports remaining). Last updated: 2026-11-30.
 
 ## Core Decisions Log
 
@@ -33,7 +33,7 @@
 - `app/` — Expo Router screens (routes = files)
 - `src/db/` — SQLite client (`client.ts`), migration runner (`migrate.ts`), Drizzle schema (`schema.ts`), SQL migrations (`migrations/`)
 - `src/services/` — ALL business logic (`accountService`, `transactionService`, `savingsService`, `reportService`, `backupService`); UI never touches DB directly
-- `src/hooks/` — Reactive service-backed hooks (`useDbRefresh`, `useAccounts`, `useAccountDetail`, `useDashboard`, `useMonthEntries`)
+- `src/hooks/` — Reactive service-backed hooks (`useDbRefresh`, `useAccounts`, `useAccountDetail`, `useDashboard`, `useMonthEntries`, `useSavings`)
 - `src/components/` — Reusable UI components
 - `src/lib/` — Pure integer money helpers (`money.ts`), chronological running-balance validator (`balance.ts`), local date/`monthKey` helpers (`date.ts`), UUID helper (`id.ts`), Zod schemas (`validators.ts`), `Result<T>` (`result.ts`), device auth (`appLock.ts`)
 - `src/store/` — Zustand UI-only store (`uiStore.ts`)
