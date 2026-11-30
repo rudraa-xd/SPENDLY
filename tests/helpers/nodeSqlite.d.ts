@@ -1,0 +1,19 @@
+declare module 'node:sqlite' {
+  export interface RunResult {
+    changes: number | bigint;
+    lastInsertRowid: number | bigint;
+  }
+
+  export class StatementSync {
+    setReturnArrays(enabled: boolean): void;
+    all(...params: unknown[]): unknown[];
+    run(...params: unknown[]): RunResult;
+  }
+
+  export class DatabaseSync {
+    constructor(location: string);
+    exec(sql: string): void;
+    prepare(sql: string): StatementSync;
+    close(): void;
+  }
+}

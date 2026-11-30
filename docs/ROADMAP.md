@@ -11,12 +11,11 @@
 
 ## Phase 1 — Core Foundation & Ledger MVP
 
-- [ ] Implement `src/lib/money.ts` (exact string-to-paise parser, integer math, Indian number grouping `₹1,00,000`), `date.ts` (local `monthKey`), `result.ts`, `validators.ts`, `constants/`
-- [ ] Define Drizzle schema (`src/db/schema.ts`) and generate initial SQLite migration
-- [ ] Implement `accountService` (`createAccount`, `listAccounts`, `getAccount`, `updateAccount`, `archiveAccount`, `unarchiveAccount`)
-- [ ] Implement `transactionService` (`addMoney`, `withdrawMoney`, `listByMonth`, `listRecent`, `updateTransaction`, `deleteTransaction`) with chronological running-balance validation
-- [ ] Build core UI: Account creation/edit, Dashboard (`BalanceCard`, monthly summary, recent transactions, `TwoColumnLedger` with individual & All Accounts view, `MonthSwitcher`), Entry Modal (Add Money green / Withdraw red)
-- [ ] Write comprehensive Jest tests (`money`, `accountService`, `transactionService`, chronological invariants)
+- [x] **Milestone 1.1:** Implement `src/lib/` (`money.ts`, `balance.ts`, `date.ts`, `result.ts`, `validators.ts`), `src/types/`, `src/constants/`, and unit tests
+- [x] **Milestone 1.2:** Define Drizzle schema (`src/db/schema.ts`) and generate initial SQLite migration
+- [x] **Milestone 1.3:** Implement `accountService` (`createAccount`, `listAccounts`, `getAccount`, `updateAccount`, `archiveAccount`, `unarchiveAccount`) + integration tests
+- [x] **Milestone 1.4:** Implement `transactionService` (`addMoney`, `withdrawMoney`, `listByMonth`, `listRecent`, `updateTransaction`, `deleteTransaction`) + chronological invariant tests
+- [x] **Milestone 1.5:** Build core UI (Account creation/edit, Dashboard with `BalanceCard`, monthly summary, recent transactions, `TwoColumnLedger` with individual & All Accounts view, `MonthSwitcher`, Entry Modal)
 
 ## Phase 2 — Savings & Reports
 

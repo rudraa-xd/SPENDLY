@@ -1,6 +1,6 @@
 import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
-import type { SpendlySchema } from './schema';
+import { schema, type SpendlySchema } from './schema';
 
 export const DB_NAME = 'spendly.db';
 
@@ -16,7 +16,7 @@ let cachedDb: SpendlyDb | null = null;
  */
 export function createDbClient(sqlite: SQLiteDatabase): SpendlyDb {
   sqlite.execSync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
-  return drizzle<SpendlySchema>(sqlite);
+  return drizzle(sqlite, { schema });
 }
 
 /**

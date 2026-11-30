@@ -5,17 +5,15 @@ SPENDLY/
 ├── app/                              # Expo Router screens (file-based routes)
 │   ├── _layout.tsx                   # Root layout, DB init + migrations, App Lock gate
 │   ├── (tabs)/
-│   │   ├── _layout.tsx               # Bottom tabs (Dashboard, Savings, Reports, Settings)
-│   │   ├── index.tsx                 # Dashboard: totals, account switcher, monthly ledger, recent txns
-│   │   ├── savings.tsx               # Savings overview, ledger, deposit/release triggers
-│   │   ├── reports.tsx               # Monthly & all-time summaries, account-wise balances
-│   │   └── settings.tsx              # Virtual accounts, App Lock, JSON backup/restore
+│   │   ├── _layout.tsx               # Bottom tabs (Dashboard, Ledger, Accounts; Phase 2+ adds Savings/Reports/Settings)
+│   │   ├── index.tsx                 # Dashboard: balance totals, month summary, accounts, recent txns
+│   │   ├── ledger.tsx                # Monthly Ledger: month switcher, account filter, Withdraw|Add On columns
+│   │   └── accounts.tsx              # Virtual accounts list + archived toggle
 │   ├── account/
 │   │   ├── new.tsx                   # Create virtual account
-│   │   └── [id].tsx                  # Rename, edit opening balance, archive/unarchive
-│   ├── entry/
-│   │   └── [kind].tsx                # Modal: Add Money / Withdraw / Edit transaction
-│   └── savings-transfer.tsx          # Modal: Save to Savings / Release / Edit savings entry
+│   │   └── [id].tsx                  # Account details, transaction history, edit, archive/unarchive
+│   └── entry/
+│       └── [kind].tsx                # Modal: Add Money / Withdraw / Edit & Delete transaction
 ├── src/
 │   ├── db/
 │   │   ├── client.ts                 # Opens spendly.db (WAL + foreign_keys=ON), exports Drizzle db
@@ -28,21 +26,26 @@ SPENDLY/
 │   │   ├── savingsService.ts
 │   │   ├── reportService.ts
 │   │   └── backupService.ts
-│   ├── hooks/                        # Drizzle live-query hooks
-│   │   ├── useAccount.ts
+│   ├── hooks/                        # Reactive service-backed hooks
+│   │   ├── useDbRefresh.ts
+│   │   ├── useAccounts.ts
+│   │   ├── useAccountDetail.ts
 │   │   ├── useDashboard.ts
-│   │   ├── useMonthEntries.ts
-│   │   └── useSavings.ts
+│   │   └── useMonthEntries.ts
 │   ├── components/                   # Reusable UI components
+│   │   ├── AccountSelectorChips.tsx
 │   │   ├── BalanceCard.tsx
 │   │   ├── MonthSwitcher.tsx
 │   │   ├── TwoColumnLedger.tsx
 │   │   ├── EntryRow.tsx
 │   │   ├── AmountInput.tsx
-│   │   └── ActionButtons.tsx
+│   │   ├── ActionButtons.tsx
+│   │   └── StateFeedback.tsx
 │   ├── lib/                          # Pure utilities & validation
 │   │   ├── money.ts                  # Exact string->paise parser & Indian-grouped INR formatter
+│   │   ├── balance.ts                # Pure chronological running-balance validator
 │   │   ├── date.ts                   # UTC ISO & local YYYY-MM monthKey helpers
+│   │   ├── id.ts                     # UUID v4 helper (expo-crypto + Web/Node fallback)
 │   │   ├── validators.ts             # Zod schemas
 │   │   ├── result.ts                 # Result<T>, ok(), err()
 │   │   └── appLock.ts                # Device biometric/credential helper

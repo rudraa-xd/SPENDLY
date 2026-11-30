@@ -23,7 +23,7 @@ There is **no backend server and no network attack surface** in the MVP.
 ## Input & Database Integrity
 
 - Every service boundary validates input via Zod (`src/lib/validators.ts`).
-- Money values are strictly safe non-negative/positive integer paise (validated via string parsing, never float multiplication).
+- Money values are strictly safe non-negative/positive integer paise (`0` or `1` up to `9,999,999,999` paise = ₹9,99,99,999.99, just under ₹10 crore per entry, validated via string parsing, never float multiplication), and all cumulative sums/balances enforce `Number.MAX_SAFE_INTEGER` safety.
 - Transaction / savings reasons and notes are trimmed and bounded (`reason`: 1–120 chars; `note`: optional, 1–120 chars; account `name`: 1–60 chars).
 - `monthKey` validated against `^\d{4}-(0[1-9]|1[0-2])$`.
 - All queries use Drizzle ORM parameterized bindings—never string-concatenated SQL.

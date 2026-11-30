@@ -2,5 +2,6 @@ node_modules/
 .expo/
 dist/
 docs/archive/
+src/db/migrations/
 *.db
 *.sqlite
