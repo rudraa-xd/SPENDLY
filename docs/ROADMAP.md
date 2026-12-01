@@ -26,10 +26,10 @@
 
 ## Phase 3 — Backup, Security & Polish
 
-- [ ] Implement `backupService` (`exportBackup`, `importBackup`, `recomputeBalances`) with atomic restore & secret-free exports
-- [ ] Implement App Lock (`expo-local-authentication` with device-credential enrollment guard)
+- [x] Implement `backupService` (`exportBackup`, `importBackup`, `recomputeBalances`) with atomic restore & secret-free exports
+- [x] Implement App Lock (`expo-local-authentication` with device-credential enrollment guard)
 - [ ] UI polish: empty states, dark mode, accessibility, low-end Android performance profiling, app icon & splash screen
-- [ ] Backup & restore Jest integration tests
+- [x] Backup & restore Jest integration tests
 
 ## Phase 4 — Post-MVP Enhancements (v2)
 

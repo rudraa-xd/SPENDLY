@@ -6,7 +6,7 @@
 - **Product model**: 100% manual virtual money tracking. Users create virtual accounts (e.g., Account A, Cash, SBI) with manual opening balances in INR. No real bank APIs, credentials, or institution logins.
 - **Core features**: Virtual accounts, Dashboard (total available balance, total savings, total tracked money, current month additions/withdrawals, recent transactions), Add Money (green), Withdraw (red), Monthly Ledger (`WITHDRAW | ADD ON`, individual account or All Accounts view, historical month navigation), separate Savings section & ledger (`"Withdraw to Savings"` / `"Released from Savings"`), Reports (monthly, account-wise, all-time), edit/delete with chronological recalculation, JSON backup/restore, optional device biometric/credential App Lock.
 - **Stack**: React Native + Expo + TypeScript (strict) + Expo Router + `expo-sqlite` + Drizzle ORM + Zod + Zustand + Jest. Offline-only MVP, no backend.
-- **Status**: PHASE 3 REPORTS & ANALYTICS IMPLEMENTED (`reportService`, `useReports`, interactive charts, Monthly/Yearly/All-Time Reports tab verified; Backup & Security next). Last updated: 2026-12-01.
+- **Status**: PHASE 4 BACKUP & SECURITY IMPLEMENTED (`backupService`, `backupSchema`, `settingsService`, `appLock`, Settings screen, LockScreen verified; Phase 5 Release/Polish next). Last updated: 2026-12-01.
 
 ## Core Decisions Log
 

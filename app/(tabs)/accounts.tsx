@@ -24,14 +24,25 @@ export default function AccountsScreen() {
               Active Available: {formatINR(data.totalAvailablePaise)}
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/account/new')}
-            style={({ pressed }) => [styles.createBtn, pressed && styles.pressed]}
-            testID="accounts-create-btn"
-          >
-            <Text style={styles.createBtnText}>+ New Account</Text>
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              onPress={() => router.push('/settings')}
+              style={({ pressed }) => [styles.settingsBtn, pressed && styles.pressed]}
+              testID="accounts-settings-btn"
+            >
+              <Text style={styles.settingsBtnText}>⚙ Settings</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/account/new')}
+              style={({ pressed }) => [styles.createBtn, pressed && styles.pressed]}
+              testID="accounts-create-btn"
+            >
+              <Text style={styles.createBtnText}>+ New Account</Text>
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.filterRow}>
@@ -131,6 +142,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: COLORS.textSecondary,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
+  settingsBtn: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: RADII.pill,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm,
+  },
+  settingsBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
   },
   createBtn: {
     backgroundColor: COLORS.primary,

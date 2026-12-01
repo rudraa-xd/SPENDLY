@@ -69,14 +69,25 @@ export default function DashboardScreen() {
             <Text style={styles.brand}>SPENDLY</Text>
             <Text style={styles.subtitle}>Personal Offline Ledger</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/account/new')}
-            style={({ pressed }) => [styles.newAccountBtn, pressed && styles.pressed]}
-            testID="dashboard-new-account"
-          >
-            <Text style={styles.newAccountBtnText}>+ Account</Text>
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              onPress={() => router.push('/settings')}
+              style={({ pressed }) => [styles.settingsIconBtn, pressed && styles.pressed]}
+              testID="dashboard-settings-btn"
+            >
+              <Text style={styles.settingsIconText}>⚙</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/account/new')}
+              style={({ pressed }) => [styles.newAccountBtn, pressed && styles.pressed]}
+              testID="dashboard-new-account"
+            >
+              <Text style={styles.newAccountBtnText}>+ Account</Text>
+            </Pressable>
+          </View>
         </View>
 
         {error ? <ErrorBanner message={error} /> : null}
@@ -212,6 +223,25 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: COLORS.textMuted,
     marginTop: 2,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
+  settingsIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  settingsIconText: {
+    fontSize: 16,
+    color: COLORS.textPrimary,
   },
   newAccountBtn: {
     backgroundColor: COLORS.primary,

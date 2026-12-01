@@ -11,6 +11,7 @@ SPENDLY/
 │   │   ├── savings.tsx               # Savings: total/account savings breakdown + savings history
 │   │   ├── reports.tsx               # Reports & Analytics: Monthly/Yearly/All-Time, charts, breakdown
 │   │   └── accounts.tsx              # Virtual accounts list + archived toggle
+│   ├── settings.tsx                  # Settings: JSON export/restore backup & device App Lock
 │   ├── savings-transfer.tsx          # Modal: Save to Savings / Release Savings / Edit & Delete
 │   ├── account/
 │   │   ├── new.tsx                   # Create virtual account
@@ -28,7 +29,8 @@ SPENDLY/
 │   │   ├── transactionService.ts
 │   │   ├── savingsService.ts
 │   │   ├── reportService.ts
-│   │   └── backupService.ts
+│   │   ├── backupService.ts
+│   │   └── settingsService.ts
 │   ├── hooks/                        # Reactive service-backed hooks
 │   │   ├── useDbRefresh.ts
 │   │   ├── useAccounts.ts
@@ -36,12 +38,14 @@ SPENDLY/
 │   │   ├── useDashboard.ts
 │   │   ├── useMonthEntries.ts
 │   │   ├── useSavings.ts
-│   │   └── useReports.ts
+│   │   ├── useReports.ts
+│   │   └── useAppLock.ts
 │   ├── components/                   # Reusable UI components
 │   │   ├── AccountSelectorChips.tsx
 │   │   ├── AccountBreakdownCard.tsx
 │   │   ├── BalanceCard.tsx
 │   │   ├── IncomeExpenseComparisonCard.tsx
+│   │   ├── LockScreen.tsx
 │   │   ├── MonthSwitcher.tsx
 │   │   ├── MonthlyTrendChart.tsx
 │   │   ├── TwoColumnLedger.tsx
@@ -56,6 +60,8 @@ SPENDLY/
 │   │   ├── date.ts                   # UTC ISO & local YYYY-MM monthKey helpers
 │   │   ├── id.ts                     # UUID v4 helper (expo-crypto + Web/Node fallback)
 │   │   ├── validators.ts             # Zod schemas
+│   │   ├── backupSchema.ts           # Versioned SPENDLY JSON backup Zod schema
+│   │   ├── backupIo.ts               # Expo FileSystem / Sharing / DocumentPicker adapters
 │   │   ├── result.ts                 # Result<T>, ok(), err()
 │   │   └── appLock.ts                # Device biometric/credential helper
 │   ├── store/
@@ -72,6 +78,7 @@ SPENDLY/
 │   ├── savingsService.test.ts
 │   ├── reportService.test.ts
 │   ├── backupService.test.ts
+│   ├── appLock.test.ts
 │   └── invariants.test.ts
 ├── docs/
 │   ├── PRD.md
