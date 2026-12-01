@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { getDb, type SpendlyDb } from '@/db/client';
-import { loadAccountsSnapshot } from '@/hooks/useAccounts';
 import { useDbRefresh } from '@/hooks/useDbRefresh';
 import { ok } from '@/lib/result';
-import { listByMonth, listRecent } from '@/services/transactionService';
+import { getDashboardSummary } from '@/services/reportService';
 import type { Account, Result, Transaction } from '@/types';
 
 export interface DashboardSnapshot {
@@ -18,41 +17,31 @@ export interface DashboardSnapshot {
 }
 
 /**
- * Aggregates Dashboard metrics from accountService and transactionService.
+ * Aggregates Dashboard metrics via reportService.getDashboardSummary so Dashboard and Reports agree.
  */
 export function loadDashboardSnapshot(
   currentMonthKey: string,
   db: SpendlyDb = getDb(),
 ): Result<DashboardSnapshot> {
-  const accountsRes = loadAccountsSnapshot(false, db);
-  if (!accountsRes.ok) {
-    return accountsRes;
-  }
-
-  const monthRes = listByMonth({ accountId: 'ALL', monthKey: currentMonthKey }, db);
-  if (!monthRes.ok) {
-    return monthRes;
-  }
-
-  const recentRes = listRecent({ accountId: 'ALL', limit: 8 }, db);
-  if (!recentRes.ok) {
-    return recentRes;
+  const summaryRes = getDashboardSummary({ monthKey: currentMonthKey }, db);
+  if (!summaryRes.ok) {
+    return summaryRes;
   }
 
   const accountNames: Record<string, string> = {};
-  for (const account of accountsRes.data.activeAccounts) {
+  for (const account of summaryRes.data.accounts) {
     accountNames[account.id] = account.name;
   }
 
   return ok({
-    accounts: accountsRes.data.activeAccounts,
+    accounts: summaryRes.data.accounts,
     accountNames,
-    totalAvailablePaise: accountsRes.data.totalAvailablePaise,
-    totalSavingsPaise: accountsRes.data.totalSavingsPaise,
-    totalTrackedPaise: accountsRes.data.totalTrackedPaise,
-    monthAddedPaise: monthRes.data.totals.incomePaise,
-    monthWithdrawnPaise: monthRes.data.totals.expensePaise,
-    recentTransactions: recentRes.data,
+    totalAvailablePaise: summaryRes.data.totalAvailablePaise,
+    totalSavingsPaise: summaryRes.data.totalSavingsPaise,
+    totalTrackedPaise: summaryRes.data.totalTrackedPaise,
+    monthAddedPaise: summaryRes.data.monthIncomePaise,
+    monthWithdrawnPaise: summaryRes.data.monthExpensePaise,
+    recentTransactions: summaryRes.data.recentTransactions,
   });
 }
 

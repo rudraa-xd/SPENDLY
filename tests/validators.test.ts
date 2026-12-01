@@ -2,7 +2,12 @@ import {
   createAccountInputSchema,
   createTransactionInputSchema,
   deleteSavingsEntryInputSchema,
+  getAllTimeSummaryInputSchema,
+  getDashboardSummaryInputSchema,
+  getMonthlyTotalsInputSchema,
+  getMonthSummaryInputSchema,
   getSavingsSummaryInputSchema,
+  getYearReportInputSchema,
   listByMonthInputSchema,
   listSavingsEntriesInputSchema,
   monthKeySchema,
@@ -129,5 +134,31 @@ describe('Zod input validators', () => {
       true,
     );
     expect(deleteSavingsEntryInputSchema.safeParse({ id: VALID_UUID }).success).toBe(true);
+  });
+
+  it('validates report query schemas and rejects reversed month ranges', () => {
+    expect(getDashboardSummaryInputSchema.safeParse({ monthKey: '2026-11' }).success).toBe(true);
+    expect(getDashboardSummaryInputSchema.safeParse({ monthKey: 'bad' }).success).toBe(false);
+
+    const monthRes = getMonthSummaryInputSchema.safeParse({ monthKey: '2026-11' });
+    expect(monthRes.success).toBe(true);
+    if (monthRes.success) {
+      expect(monthRes.data.accountId).toBe('ALL');
+      expect(monthRes.data.includeArchived).toBe(false);
+    }
+
+    expect(getYearReportInputSchema.safeParse({ year: '2026' }).success).toBe(true);
+    expect(getYearReportInputSchema.safeParse({ year: '1900' }).success).toBe(false);
+
+    expect(
+      getMonthlyTotalsInputSchema.safeParse({ fromMonthKey: '2026-11', toMonthKey: '2026-05' })
+        .success,
+    ).toBe(false);
+
+    const allTimeDefaults = getAllTimeSummaryInputSchema.safeParse(undefined);
+    expect(allTimeDefaults.success).toBe(true);
+    if (allTimeDefaults.success) {
+      expect(allTimeDefaults.data.includeArchived).toBe(true);
+    }
   });
 });

@@ -21,8 +21,8 @@
 
 - [x] Implement `savingsService` (`saveFromMain`, `releaseToMain`, `getSavingsSummary`, `listSavingsEntries`, `updateSavingsEntry`, `deleteSavingsEntry`) with 1:1 mirrored transactions and chronological checks
 - [x] Build Savings tab, Savings Transfer modal (`"Withdraw to Savings"` / `"Released from Savings"`), Dashboard & Account Detail savings integration, and `savingsService` Jest tests
-- [ ] Implement `reportService` (`getDashboardSummary`, `getMonthSummary`, `getMonthlyTotals`, `getAllTimeSummary`) enforcing non-double-counting rules
-- [ ] Build Reports tab (monthly, account-wise, all-time) and `reportService` / cross-service Jest tests
+- [x] Implement `reportService` (`getDashboardSummary`, `getMonthSummary`, `getMonthlyTotals`, `getYearReport`, `getAllTimeSummary`) enforcing non-double-counting rules
+- [x] Build Reports tab (monthly, yearly, all-time, account-wise breakdown, charts) and `reportService` / cross-service Jest tests
 
 ## Phase 3 — Backup, Security & Polish
 

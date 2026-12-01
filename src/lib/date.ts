@@ -2,6 +2,7 @@ import { err, ok } from '@/lib/result';
 import type { Result } from '@/types';
 
 const MONTH_KEY_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
+const YEAR_REGEX = /^\d{4}$/;
 
 const ISO_DATETIME_REGEX =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|[+-]\d{2}:\d{2})$/;
@@ -125,6 +126,80 @@ export function formatMonthLabel(monthKey: string): string {
   const [yearStr, monthStr] = monthKey.split('-');
   const monthName = MONTH_NAMES[Number(monthStr) - 1];
   return monthName ? `${monthName} ${yearStr}` : monthKey;
+}
+
+/**
+ * Formats a 'YYYY-MM' month key into a compact label (e.g., "2026-11" -> "Nov '26").
+ */
+export function formatShortMonthLabel(monthKey: string, includeYear = false): string {
+  if (!isValidMonthKey(monthKey)) {
+    return monthKey;
+  }
+
+  const [yearStr, monthStr] = monthKey.split('-');
+  const shortName = MONTH_NAMES[Number(monthStr) - 1]?.slice(0, 3);
+  if (!shortName) {
+    return monthKey;
+  }
+  return includeYear && yearStr ? `${shortName} '${yearStr.slice(-2)}` : shortName;
+}
+
+/**
+ * Checks whether a string matches 4-digit year format 'YYYY'.
+ */
+export function isValidYear(year: string): boolean {
+  return YEAR_REGEX.test(year);
+}
+
+/**
+ * Shifts a 'YYYY' year string by deltaYears (must stay within 1970-2999).
+ */
+export function shiftYear(year: string, deltaYears: number): Result<string> {
+  if (!isValidYear(year) || !Number.isInteger(deltaYears)) {
+    return err('VALIDATION_ERROR', 'Invalid year or year offset.');
+  }
+
+  const nextYear = Number(year) + deltaYears;
+  if (!Number.isInteger(nextYear) || nextYear < 1970 || nextYear > 2999) {
+    return err('VALIDATION_ERROR', 'Year is out of supported range (1970-2999).');
+  }
+
+  return ok(String(nextYear));
+}
+
+/**
+ * Enumerates inclusive 'YYYY-MM' month keys from fromMonthKey to toMonthKey.
+ */
+export function enumerateMonthKeys(
+  fromMonthKey: string,
+  toMonthKey: string,
+  maxMonths = 120,
+): Result<string[]> {
+  if (!isValidMonthKey(fromMonthKey) || !isValidMonthKey(toMonthKey)) {
+    return err('VALIDATION_ERROR', 'Month keys must be formatted as YYYY-MM.');
+  }
+  if (fromMonthKey > toMonthKey) {
+    return err('VALIDATION_ERROR', 'Start month must not be after end month.');
+  }
+
+  const [startYStr, startMStr] = fromMonthKey.split('-');
+  const [endYStr, endMStr] = toMonthKey.split('-');
+  const startTotal = Number(startYStr) * 12 + (Number(startMStr) - 1);
+  const endTotal = Number(endYStr) * 12 + (Number(endMStr) - 1);
+  const count = endTotal - startTotal + 1;
+
+  if (count > maxMonths) {
+    return err('VALIDATION_ERROR', `Date range cannot exceed ${maxMonths} months.`);
+  }
+
+  const keys: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const idx = startTotal + i;
+    const year = Math.floor(idx / 12);
+    const month = String((idx % 12) + 1).padStart(2, '0');
+    keys.push(`${year}-${month}`);
+  }
+  return ok(keys);
 }
 
 /**

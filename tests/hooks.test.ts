@@ -2,6 +2,7 @@ import { loadAccountDetailSnapshot } from '@/hooks/useAccountDetail';
 import { loadAccountsSnapshot } from '@/hooks/useAccounts';
 import { loadDashboardSnapshot } from '@/hooks/useDashboard';
 import { loadMonthLedgerSnapshot } from '@/hooks/useMonthEntries';
+import { loadReportSnapshot } from '@/hooks/useReports';
 import { loadSavingsSnapshot } from '@/hooks/useSavings';
 import { archiveAccount, createAccount } from '@/services/accountService';
 import { releaseToMain, saveFromMain } from '@/services/savingsService';
@@ -188,6 +189,61 @@ describe('UI hook data loaders (real SQLite integration)', () => {
     if (savingsAcctB.ok) {
       expect(savingsAcctB.data.summary.totalSavingsPaise).toBe(0);
       expect(savingsAcctB.data.entries).toEqual([]);
+    }
+
+    // Report loader agrees with Dashboard in Month mode and supports Year / All-Time scopes.
+    const monthReport = loadReportSnapshot(
+      {
+        periodMode: 'month',
+        accountScope: 'ALL',
+        monthKey: '2026-11',
+        year: '2026',
+        includeArchived: false,
+      },
+      handle.db,
+    );
+    expect(monthReport.ok).toBe(true);
+    if (monthReport.ok && dash.ok) {
+      expect(monthReport.data.incomePaise).toBe(dash.data.monthAddedPaise);
+      expect(monthReport.data.expensePaise).toBe(dash.data.monthWithdrawnPaise);
+      expect(monthReport.data.netCashFlowPaise).toBe(20000);
+      expect(monthReport.data.savedPaise).toBe(45000);
+      expect(monthReport.data.releasedPaise).toBe(10000);
+      expect(monthReport.data.trendSeries).toHaveLength(6);
+    }
+
+    const yearReport = loadReportSnapshot(
+      {
+        periodMode: 'year',
+        accountScope: ACCT_A,
+        monthKey: '2026-11',
+        year: '2026',
+        includeArchived: false,
+      },
+      handle.db,
+    );
+    expect(yearReport.ok).toBe(true);
+    if (yearReport.ok) {
+      expect(yearReport.data.trendSeries).toHaveLength(12);
+      expect(yearReport.data.accountBreakdown).toHaveLength(1);
+    }
+
+    // Stale selected account falls back safely to ALL in report loader.
+    archiveAccount({ accountId: ACCT_B }, handle.db);
+    const allReportActive = loadReportSnapshot(
+      {
+        periodMode: 'all',
+        accountScope: ACCT_B,
+        monthKey: '2026-11',
+        year: '2026',
+        includeArchived: false,
+      },
+      handle.db,
+    );
+    expect(allReportActive.ok).toBe(true);
+    if (allReportActive.ok) {
+      expect(allReportActive.data.effectiveScope).toBe('ALL');
+      expect(allReportActive.data.accountBreakdown).toHaveLength(1);
     }
   });
 });

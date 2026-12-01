@@ -164,6 +164,48 @@ export const deleteSavingsEntryInputSchema = z.object({
   id: uuidSchema,
 });
 
+export const yearSchema = z
+  .string()
+  .regex(/^\d{4}$/, { message: 'Year must be formatted as YYYY.' })
+  .refine((val) => Number(val) >= 1970 && Number(val) <= 2999, {
+    message: 'Year must be between 1970 and 2999.',
+  });
+
+export const getDashboardSummaryInputSchema = z.object({
+  monthKey: monthKeySchema,
+});
+
+export const getMonthSummaryInputSchema = z.object({
+  accountId: accountScopeSchema.optional().default('ALL'),
+  monthKey: monthKeySchema,
+  includeArchived: z.boolean().optional().default(false),
+});
+
+export const getYearReportInputSchema = z.object({
+  accountId: accountScopeSchema.optional().default('ALL'),
+  year: yearSchema,
+  includeArchived: z.boolean().optional().default(false),
+});
+
+export const getMonthlyTotalsInputSchema = z
+  .object({
+    accountId: accountScopeSchema.optional().default('ALL'),
+    fromMonthKey: monthKeySchema,
+    toMonthKey: monthKeySchema,
+    includeArchived: z.boolean().optional().default(false),
+  })
+  .refine((data) => data.fromMonthKey <= data.toMonthKey, {
+    message: 'fromMonthKey must not be after toMonthKey.',
+  });
+
+export const getAllTimeSummaryInputSchema = z
+  .object({
+    accountId: accountScopeSchema.optional().default('ALL'),
+    includeArchived: z.boolean().optional().default(true),
+  })
+  .optional()
+  .default({ accountId: 'ALL', includeArchived: true });
+
 export const listByMonthInputSchema = z.object({
   accountId: accountScopeSchema.optional().default('ALL'),
   monthKey: monthKeySchema,

@@ -5,10 +5,11 @@ SPENDLY/
 ├── app/                              # Expo Router screens (file-based routes)
 │   ├── _layout.tsx                   # Root layout, DB init + migrations, App Lock gate
 │   ├── (tabs)/
-│   │   ├── _layout.tsx               # Bottom tabs (Dashboard, Ledger, Savings, Accounts; Reports/Settings planned)
+│   │   ├── _layout.tsx               # Bottom tabs (Dashboard, Ledger, Savings, Reports, Accounts)
 │   │   ├── index.tsx                 # Dashboard: balance totals, month summary, accounts, recent txns
 │   │   ├── ledger.tsx                # Monthly Ledger: month switcher, account filter, Withdraw|Add On columns
 │   │   ├── savings.tsx               # Savings: total/account savings breakdown + savings history
+│   │   ├── reports.tsx               # Reports & Analytics: Monthly/Yearly/All-Time, charts, breakdown
 │   │   └── accounts.tsx              # Virtual accounts list + archived toggle
 │   ├── savings-transfer.tsx          # Modal: Save to Savings / Release Savings / Edit & Delete
 │   ├── account/
@@ -34,11 +35,15 @@ SPENDLY/
 │   │   ├── useAccountDetail.ts
 │   │   ├── useDashboard.ts
 │   │   ├── useMonthEntries.ts
-│   │   └── useSavings.ts
+│   │   ├── useSavings.ts
+│   │   └── useReports.ts
 │   ├── components/                   # Reusable UI components
 │   │   ├── AccountSelectorChips.tsx
+│   │   ├── AccountBreakdownCard.tsx
 │   │   ├── BalanceCard.tsx
+│   │   ├── IncomeExpenseComparisonCard.tsx
 │   │   ├── MonthSwitcher.tsx
+│   │   ├── MonthlyTrendChart.tsx
 │   │   ├── TwoColumnLedger.tsx
 │   │   ├── EntryRow.tsx
 │   │   ├── SavingsEntryRow.tsx

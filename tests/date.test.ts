@@ -1,13 +1,17 @@
 import {
+  enumerateMonthKeys,
   formatLocalDateInput,
   formatLocalDateTimeDisplay,
   formatLocalTimeInput,
   formatMonthLabel,
+  formatShortMonthLabel,
   getLocalMonthKey,
   isValidMonthKey,
+  isValidYear,
   nowUtcIso,
   parseLocalDateTimeToUtcIso,
   shiftMonthKey,
+  shiftYear,
   toUtcIso,
 } from '@/lib/date';
 
@@ -57,6 +61,17 @@ describe('date utilities', () => {
 
     expect(formatMonthLabel('2026-01')).toBe('January 2026');
     expect(formatMonthLabel('2026-11')).toBe('November 2026');
+    expect(formatShortMonthLabel('2026-11')).toBe('Nov');
+    expect(formatShortMonthLabel('2026-11', true)).toBe("Nov '26");
+
+    expect(isValidYear('2026')).toBe(true);
+    expect(isValidYear('26')).toBe(false);
+    expect(shiftYear('2026', -1)).toEqual({ ok: true, data: '2025' });
+    expect(enumerateMonthKeys('2026-10', '2026-12')).toEqual({
+      ok: true,
+      data: ['2026-10', '2026-11', '2026-12'],
+    });
+    expect(enumerateMonthKeys('2026-12', '2026-10').ok).toBe(false);
   });
 
   it('formats and parses local date/time form inputs safely', () => {
