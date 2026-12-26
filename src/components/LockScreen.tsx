@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BrandMark } from '@/components/BrandMark';
 import { ErrorBanner } from '@/components/StateFeedback';
 import { COLORS, RADII, SPACING } from '@/constants/colors';
 
@@ -16,11 +17,9 @@ export function LockScreen({ isAuthenticating, authError, onUnlock }: LockScreen
   return (
     <SafeAreaView style={styles.safeArea} testID="app-lock-screen">
       <View style={styles.container}>
-        <View style={styles.badge}>
-          <Text style={styles.badgeIcon}>🔒</Text>
-        </View>
+        <BrandMark size={76} withBorder />
 
-        <Text style={styles.title}>SPENDLY is Locked</Text>
+        <Text style={styles.title}>Spendly is Locked</Text>
         <Text style={styles.subtitle}>
           Authenticate with your device biometrics or screen lock to access your offline ledger.
         </Text>
@@ -33,7 +32,7 @@ export function LockScreen({ isAuthenticating, authError, onUnlock }: LockScreen
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Unlock SPENDLY"
+          accessibilityLabel="Unlock Spendly"
           disabled={isAuthenticating}
           onPress={onUnlock}
           style={({ pressed }) => [
@@ -46,7 +45,7 @@ export function LockScreen({ isAuthenticating, authError, onUnlock }: LockScreen
           {isAuthenticating ? (
             <ActivityIndicator size="small" color={COLORS.primaryText} />
           ) : (
-            <Text style={styles.unlockBtnText}>Unlock SPENDLY</Text>
+            <Text style={styles.unlockBtnText}>Unlock Spendly</Text>
           )}
         </Pressable>
       </View>
@@ -57,7 +56,7 @@ export function LockScreen({ isAuthenticating, authError, onUnlock }: LockScreen
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.brandBg,
   },
   container: {
     flex: 1,
@@ -66,29 +65,15 @@ const styles = StyleSheet.create({
     padding: SPACING.xxl,
     gap: SPACING.md,
   },
-  badge: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: COLORS.surfaceMuted,
-    borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: SPACING.xs,
-  },
-  badgeIcon: {
-    fontSize: 30,
-  },
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.textPrimary,
+    color: COLORS.brandCore,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
-    color: COLORS.textSecondary,
+    color: '#CBD5E1',
     textAlign: 'center',
     lineHeight: 20,
     maxWidth: 320,
@@ -101,7 +86,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     width: '100%',
     minHeight: 50,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.brandViolet,
     borderRadius: RADII.md,
     alignItems: 'center',
     justifyContent: 'center',

@@ -20,6 +20,12 @@ export const COLORS = {
   primaryText: '#FFFFFF',
   warningBg: '#FEF3C7',
   warningText: '#92400E',
+  brandBg: '#0F0A1E',
+  brandSurface: '#1B1236',
+  brandViolet: '#8B5CF6',
+  brandCyan: '#22D3EE',
+  brandCoral: '#FB7185',
+  brandCore: '#F8FAFC',
 } as const;
 
 export const SPACING = {

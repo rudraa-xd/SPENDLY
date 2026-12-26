@@ -25,12 +25,18 @@ import {
 } from '@/services/transactionService';
 import { createMigratedTestDb, type TestDatabaseHandle } from './helpers/testDb';
 
-jest.mock('@/lib/backupIo', () => ({
-  writeBackupFile: jest.fn(),
-  shareBackupFile: jest.fn(),
-  pickBackupFile: jest.fn(),
-  readBackupFileText: jest.fn(),
-}));
+jest.mock('@/lib/backupIo', () => {
+  const actual = jest.requireActual<typeof import('@/lib/backupIo')>('@/lib/backupIo');
+  return {
+    ...actual,
+    writeBackupFile: jest.fn(),
+    shareBackupFile: jest.fn(),
+    deleteBackupFile: jest.fn(),
+    cleanupStaleBackupExports: jest.fn(),
+    pickBackupFile: jest.fn(),
+    readBackupFileText: jest.fn(),
+  };
+});
 
 const ACCT_A = '11111111-1111-4111-8111-111111111111';
 const ACCT_B = '22222222-2222-4222-8222-222222222222';
@@ -191,18 +197,27 @@ describe('backupService (real SQLite integration)', () => {
     // lock_enabled is NEVER exported.
     expect(data.settings).toEqual([{ key: 'theme', value: 'light' }]);
 
-    (backupIo.writeBackupFile as jest.Mock).mockResolvedValue({ uri: 'file:///docs/backup.json' });
+    (backupIo.writeBackupFile as jest.Mock).mockResolvedValue({
+      uri: 'file:///cache/spendly-exports/backup.json',
+    });
     (backupIo.shareBackupFile as jest.Mock).mockResolvedValue(true);
+    (backupIo.deleteBackupFile as jest.Mock).mockResolvedValue(undefined);
 
     const exportRes = await exportBackup(handle.db, {
       now: new Date('2026-12-01T10:30:00.000Z'),
+      cleanupDelayMs: 0,
     });
     expect(exportRes.ok).toBe(true);
     if (exportRes.ok) {
       expect(exportRes.data.shared).toBe(true);
-      expect(exportRes.data.fileUri).toBe('file:///docs/backup.json');
+      expect(exportRes.data.fileUri).toBe('file:///cache/spendly-exports/backup.json');
       expect(backupIo.writeBackupFile).toHaveBeenCalledTimes(1);
-      expect(backupIo.shareBackupFile).toHaveBeenCalledWith('file:///docs/backup.json');
+      expect(backupIo.shareBackupFile).toHaveBeenCalledWith(
+        'file:///cache/spendly-exports/backup.json',
+      );
+      expect(backupIo.deleteBackupFile).toHaveBeenCalledWith(
+        'file:///cache/spendly-exports/backup.json',
+      );
     }
   });
 
@@ -445,6 +460,167 @@ describe('backupService (real SQLite integration)', () => {
     if (repaired.ok) {
       expect(repaired.data.balancePaise).toBe(108000);
       expect(repaired.data.savingsPaise).toBe(30000);
+    }
+  });
+
+  it('cleans up temporary export immediately when sharing throws and rejects disallowed URIs or oversized backups', async () => {
+    (backupIo.writeBackupFile as jest.Mock).mockResolvedValue({
+      uri: 'file:///cache/spendly-exports/fail.json',
+    });
+    (backupIo.shareBackupFile as jest.Mock).mockRejectedValue(new Error('Share sheet canceled'));
+    (backupIo.deleteBackupFile as jest.Mock).mockResolvedValue(undefined);
+
+    const failedExport = await exportBackup(handle.db);
+    expect(failedExport.ok).toBe(false);
+    expect(backupIo.deleteBackupFile).toHaveBeenCalledWith(
+      'file:///cache/spendly-exports/fail.json',
+    );
+
+    // Non-local URI scheme rejected before attempting any file read.
+    (backupIo.pickBackupFile as jest.Mock).mockResolvedValue({
+      canceled: false,
+      uri: 'https://evil.example/backup.json',
+      name: 'backup.json',
+    });
+    const remoteRes = await pickAndValidateBackup();
+    expect(remoteRes.ok).toBe(false);
+    if (!remoteRes.ok) {
+      expect(remoteRes.error.code).toBe('BACKUP_INVALID');
+      expect(remoteRes.error.message).toBe(backupIo.BACKUP_URI_SCHEME_ERROR);
+    }
+    expect(backupIo.readBackupFileText).not.toHaveBeenCalled();
+
+    // Oversized asset metadata rejected before attempting any file read.
+    (backupIo.pickBackupFile as jest.Mock).mockResolvedValue({
+      canceled: false,
+      uri: 'content://com.android.providers/document/123',
+      name: 'huge.json',
+      sizeBytes: backupIo.MAX_BACKUP_FILE_BYTES + 1,
+    });
+    const oversizedPick = await pickAndValidateBackup();
+    expect(oversizedPick.ok).toBe(false);
+    if (!oversizedPick.ok) {
+      expect(oversizedPick.error.code).toBe('BACKUP_INVALID');
+      expect(oversizedPick.error.message).toBe(backupIo.BACKUP_SIZE_LIMIT_ERROR);
+    }
+    expect(backupIo.readBackupFileText).not.toHaveBeenCalled();
+
+    // Raw oversized JSON payload rejected before JSON.parse.
+    const oversizedRaw = ' '.repeat(backupIo.MAX_BACKUP_FILE_BYTES + 1);
+    const oversizedValidation = validateBackupJson(oversizedRaw);
+    expect(oversizedValidation.ok).toBe(false);
+    if (!oversizedValidation.ok) {
+      expect(oversizedValidation.error.code).toBe('BACKUP_INVALID');
+      expect(oversizedValidation.error.message).toBe(backupIo.BACKUP_SIZE_LIMIT_ERROR);
+    }
+  });
+
+  it('validates transaction and savings monthKey consistency against local occurredAt while preserving valid v1 backups', () => {
+    createAccount({ name: 'Boundary', openingBalancePaise: 50000 }, handle.db, {
+      id: ACCT_A,
+      now: new Date('2026-11-30T00:00:00.000Z'),
+    });
+    // Early morning on the 1st in local timezone (cross-month boundary vs UTC on positive-offset TZ).
+    addMoney(
+      {
+        accountId: ACCT_A,
+        amountPaise: 15000,
+        reason: 'Boundary Salary',
+        occurredAt: localIso('2026-12-01', '00:30'),
+      },
+      handle.db,
+    );
+    saveFromMain(
+      {
+        accountId: ACCT_A,
+        amountPaise: 5000,
+        note: 'Boundary Savings',
+        occurredAt: localIso('2026-12-01', '01:00'),
+      },
+      handle.db,
+    );
+
+    const exported = serializeBackup(handle.db);
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) {
+      return;
+    }
+
+    // Valid local-timezone v1 backup validates and restores cleanly.
+    const validRes = validateBackupJson(exported.data.json);
+    expect(validRes.ok).toBe(true);
+    const restoreOk = restoreBackupFromJson(exported.data.json, handle.db);
+    expect(restoreOk.ok).toBe(true);
+
+    const baseBackup = exported.data.backup;
+
+    // Tampered transaction monthKey inconsistent with occurredAt is rejected.
+    const badTxnMonth: SpendlyBackup = {
+      ...baseBackup,
+      data: {
+        ...baseBackup.data,
+        transactions: baseBackup.data.transactions.map((t, idx) =>
+          idx === 0 ? { ...t, monthKey: '2026-11' } : t,
+        ),
+      },
+    };
+    const badTxnRes = restoreBackupFromJson(JSON.stringify(badTxnMonth), handle.db);
+    expect(badTxnRes.ok).toBe(false);
+    if (!badTxnRes.ok) {
+      expect(badTxnRes.error.code).toBe('BACKUP_INVALID');
+      expect(badTxnRes.error.message).toContain('monthKey');
+    }
+
+    // Tampered savings entry monthKey inconsistent with occurredAt is rejected.
+    const badSavMonth: SpendlyBackup = {
+      ...baseBackup,
+      data: {
+        ...baseBackup.data,
+        savingsEntries: baseBackup.data.savingsEntries.map((s) => ({
+          ...s,
+          monthKey: '2026-10',
+        })),
+      },
+    };
+    const badSavRes = restoreBackupFromJson(JSON.stringify(badSavMonth), handle.db);
+    expect(badSavRes.ok).toBe(false);
+    if (!badSavRes.ok) {
+      expect(badSavRes.error.code).toBe('BACKUP_INVALID');
+      expect(badSavRes.error.message).toContain('monthKey');
+    }
+
+    // Existing DB remains untouched after failed restores.
+    const untouched = getAccount({ accountId: ACCT_A }, handle.db);
+    expect(untouched.ok && untouched.data.balancePaise).toBe(60000);
+    expect(untouched.ok && untouched.data.savingsPaise).toBe(5000);
+  });
+
+  it('sanitizes internal IO error details from exportBackup and pickAndValidateBackup failures', async () => {
+    (backupIo.writeBackupFile as jest.Mock).mockRejectedValue(
+      new Error('ENOENT: /data/user/0/com.spendly.app/cache/internal-secret.json'),
+    );
+    const failedExport = await exportBackup(handle.db);
+    expect(failedExport.ok).toBe(false);
+    if (!failedExport.ok) {
+      expect(failedExport.error.code).toBe('DB_ERROR');
+      expect(failedExport.error.message).toBe('Unable to export backup file. Please try again.');
+      expect(failedExport.error.message).not.toContain('/data/user/0');
+    }
+
+    (backupIo.pickBackupFile as jest.Mock).mockResolvedValue({
+      canceled: false,
+      uri: 'content://com.android.externalstorage/document/123',
+      name: 'backup.json',
+    });
+    (backupIo.readBackupFileText as jest.Mock).mockRejectedValue(
+      new Error('ContentResolver failure for /storage/emulated/0/Private/doc'),
+    );
+    const failedPick = await pickAndValidateBackup();
+    expect(failedPick.ok).toBe(false);
+    if (!failedPick.ok) {
+      expect(failedPick.error.code).toBe('BACKUP_INVALID');
+      expect(failedPick.error.message).toBe('Unable to read the selected backup file.');
+      expect(failedPick.error.message).not.toContain('/storage/emulated');
     }
   });
 });

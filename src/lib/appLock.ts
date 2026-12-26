@@ -98,7 +98,7 @@ export async function getDeviceAuthCapability(): Promise<DeviceAuthCapability> {
  * Prompts native biometric or device-credential unlock without storing credentials in SPENDLY.
  */
 export async function authenticateDevice(
-  promptMessage = 'Unlock SPENDLY',
+  promptMessage = 'Unlock Spendly',
 ): Promise<DeviceAuthResult> {
   const capability = await getDeviceAuthCapability();
   if (!capability.canAuthenticate) {

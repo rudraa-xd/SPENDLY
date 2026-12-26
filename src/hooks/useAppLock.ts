@@ -89,7 +89,7 @@ export function useAppLock(options?: {
       const cap = await getDeviceAuthCapability();
       setCapability(cap);
 
-      const res = await authenticateDevice('Unlock SPENDLY');
+      const res = await authenticateDevice('Unlock Spendly');
       if (res.success) {
         backgroundedAtRef.current = null;
         setIsLocked(false);
@@ -98,7 +98,7 @@ export function useAppLock(options?: {
       }
 
       setIsLocked(true);
-      setAuthError(res.error ?? 'Authentication required to unlock SPENDLY.');
+      setAuthError(res.error ?? 'Authentication required to unlock Spendly.');
       return false;
     } finally {
       authInFlightRef.current = false;
@@ -164,19 +164,6 @@ export function useAppLock(options?: {
   }, [graceMs, nowFn, unlock]);
 
   const toggleAppLock = useCallback(async (nextEnabled: boolean): Promise<Result<boolean>> => {
-    if (!nextEnabled) {
-      const persisted = setAppLockEnabled({ enabled: false });
-      if (!persisted.ok) {
-        return persisted;
-      }
-      lockEnabledRef.current = false;
-      backgroundedAtRef.current = null;
-      setLockEnabled(false);
-      setIsLocked(false);
-      setAuthError(null);
-      return ok(false);
-    }
-
     const cap = await getDeviceAuthCapability();
     setCapability(cap);
     if (!cap.canAuthenticate) {
@@ -186,32 +173,39 @@ export function useAppLock(options?: {
       );
     }
 
+    if (authInFlightRef.current) {
+      return err('VALIDATION_ERROR', 'Device verification is already in progress.');
+    }
+
     authInFlightRef.current = true;
     setIsAuthenticating(true);
     try {
-      const authRes = await authenticateDevice('Verify device lock to enable SPENDLY App Lock');
+      const promptMessage = nextEnabled
+        ? 'Verify device lock to enable Spendly App Lock'
+        : 'Verify device lock to disable Spendly App Lock';
+      const fallbackError = nextEnabled
+        ? 'Device verification failed. App Lock was not enabled.'
+        : 'Device verification failed. App Lock remains enabled.';
+      const authRes = await authenticateDevice(promptMessage);
       if (!authRes.success) {
-        return err(
-          'VALIDATION_ERROR',
-          authRes.error ?? 'Device verification failed. App Lock was not enabled.',
-        );
+        return err('VALIDATION_ERROR', authRes.error ?? fallbackError);
       }
     } finally {
       authInFlightRef.current = false;
       setIsAuthenticating(false);
     }
 
-    const persisted = setAppLockEnabled({ enabled: true });
+    const persisted = setAppLockEnabled({ enabled: nextEnabled });
     if (!persisted.ok) {
       return persisted;
     }
 
-    lockEnabledRef.current = true;
+    lockEnabledRef.current = nextEnabled;
     backgroundedAtRef.current = null;
-    setLockEnabled(true);
+    setLockEnabled(nextEnabled);
     setIsLocked(false);
     setAuthError(null);
-    return ok(true);
+    return ok(nextEnabled);
   }, []);
 
   return {

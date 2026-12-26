@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BrandMark } from '@/components/BrandMark';
 import { COLORS, RADII, SPACING } from '@/constants/colors';
 
 export function ErrorBanner({ message }: { message: string }) {
@@ -26,6 +27,7 @@ export function EmptyStateCard({
 }: EmptyStateCardProps) {
   return (
     <View style={styles.emptyBox}>
+      <BrandMark size={40} withBorder />
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyDesc}>{description}</Text>
       {actionLabel && onAction ? (

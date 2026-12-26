@@ -10,19 +10,27 @@ expo-env.d.ts
 # Native builds
 android/
 ios/
+.gradle/
 *.apk
 *.aab
 
-# Env and secrets
+# Env, credentials, and secrets
 .env
 .env.*
 !.env.example
+credentials.json
+google-services.json
+GoogleService-Info.plist
 *.jks
 *.keystore
 *.p8
 *.p12
 *.key
+*.pem
 *.mobileprovision
+
+# Design exploration assets
+design-exploration/
 
 # Database, personal records, and backups
 *.db
@@ -34,10 +42,14 @@ ios/
 spendly-backup-*.json
 *-backup-*.json
 
-# Logs / OS / IDE / Test artifacts
+# Logs / OS / IDE / Test / Temp artifacts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.log
+*.tmp
+*.bak
+*.orig.*
 .DS_Store
 Thumbs.db
 .idea/

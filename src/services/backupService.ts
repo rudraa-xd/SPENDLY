@@ -2,6 +2,12 @@ import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { getDb, type SpendlyDb } from '@/db/client';
 import { accounts, appSettings, savingsEntries, transactions } from '@/db/schema';
 import {
+  BACKUP_SIZE_LIMIT_ERROR,
+  BACKUP_URI_SCHEME_ERROR,
+  deleteBackupFile,
+  getUtf8ByteLength,
+  isAllowedBackupUri,
+  MAX_BACKUP_FILE_BYTES,
   pickBackupFile,
   readBackupFileText,
   shareBackupFile,
@@ -19,17 +25,19 @@ import {
   type SpendlyBackup,
 } from '@/lib/backupSchema';
 import { validateChronologicalBalances, type ChronologicalDelta } from '@/lib/balance';
-import { nowUtcIso } from '@/lib/date';
+import { getLocalMonthKey, nowUtcIso } from '@/lib/date';
 import { err, ok } from '@/lib/result';
 import { uuidSchema } from '@/lib/validators';
 import type { Result } from '@/types';
 
 const DEFAULT_APP_VERSION = '0.1.0';
+const DEFAULT_EXPORT_CLEANUP_DELAY_MS = 15_000;
 type DbOrTx = Pick<SpendlyDb, 'select' | 'insert' | 'update' | 'delete'>;
 
 export interface BackupServiceOptions {
   now?: Date;
   appVersion?: string;
+  cleanupDelayMs?: number;
 }
 
 export interface SerializedBackupResult {
@@ -336,11 +344,20 @@ export function serializeBackup(
   });
 }
 
+function isMonthKeyConsistentWithOccurredAt(occurredAt: string, monthKey: string): boolean {
+  const localMonthRes = getLocalMonthKey(occurredAt);
+  return localMonthRes.ok && localMonthRes.data === monthKey;
+}
+
 /**
  * Validates raw JSON text against SPENDLY's backup schema, duplicate IDs, FK references,
- * 1:1 savings mirrors, and chronological non-negative balance invariants.
+ * local monthKey/occurredAt consistency, 1:1 savings mirrors, and chronological invariants.
  */
 export function validateBackupJson(rawJson: string): Result<SpendlyBackup> {
+  if (getUtf8ByteLength(rawJson) > MAX_BACKUP_FILE_BYTES) {
+    return err('BACKUP_INVALID', BACKUP_SIZE_LIMIT_ERROR);
+  }
+
   let parsedUnknown: unknown;
   try {
     parsedUnknown = JSON.parse(rawJson);
@@ -388,6 +405,12 @@ export function validateBackupJson(rawJson: string): Result<SpendlyBackup> {
     if (!accountMap.has(txn.accountId)) {
       return err('BACKUP_INVALID', `Transaction ${txn.id} references unknown account.`);
     }
+    if (!isMonthKeyConsistentWithOccurredAt(txn.occurredAt, txn.monthKey)) {
+      return err(
+        'BACKUP_INVALID',
+        `Transaction ${txn.id} monthKey does not match its occurredAt timestamp.`,
+      );
+    }
     txnMap.set(txn.id, txn);
   }
 
@@ -401,6 +424,12 @@ export function validateBackupJson(rawJson: string): Result<SpendlyBackup> {
 
     if (!accountMap.has(sav.accountId)) {
       return err('BACKUP_INVALID', `Savings entry ${sav.id} references unknown account.`);
+    }
+    if (!isMonthKeyConsistentWithOccurredAt(sav.occurredAt, sav.monthKey)) {
+      return err(
+        'BACKUP_INVALID',
+        `Savings entry ${sav.id} monthKey does not match its occurredAt timestamp.`,
+      );
     }
     if (mirroredTxnIds.has(sav.transactionId)) {
       return err('BACKUP_INVALID', `Duplicate savings mirror for transaction ${sav.transactionId}`);
@@ -421,6 +450,8 @@ export function validateBackupJson(rawJson: string): Result<SpendlyBackup> {
       linkedTxn.amountPaise !== sav.amountPaise ||
       linkedTxn.kind !== expectedTxnKind ||
       linkedTxn.source !== expectedTxnSource ||
+      linkedTxn.occurredAt !== sav.occurredAt ||
+      linkedTxn.monthKey !== sav.monthKey ||
       (linkedTxn.deletedAt === null) !== (sav.deletedAt === null)
     ) {
       return err(
@@ -638,7 +669,29 @@ export function restoreBackupFromJson(
 }
 
 /**
- * Exports all SPENDLY data to a local JSON file and opens the native share sheet.
+ * Schedules temporary export cleanup after sharing finishes so async share targets
+ * have time to read the shared file:// -> content:// descriptor safely.
+ */
+function scheduleBackupCleanup(uri: string, delayMs: number): void {
+  if (delayMs <= 0) {
+    void deleteBackupFile(uri);
+    return;
+  }
+  const timer: unknown = setTimeout(() => {
+    void deleteBackupFile(uri);
+  }, delayMs);
+  if (
+    typeof timer === 'object' &&
+    timer !== null &&
+    'unref' in timer &&
+    typeof (timer as { unref?: unknown }).unref === 'function'
+  ) {
+    (timer as { unref: () => void }).unref();
+  }
+}
+
+/**
+ * Exports all SPENDLY data to a temporary cache JSON file and opens the native share sheet.
  */
 export async function exportBackup(
   db: SpendlyDb = getDb(),
@@ -649,9 +702,12 @@ export async function exportBackup(
     return serialized;
   }
 
+  let writtenUri: string | null = null;
+  let shared = false;
   try {
     const written = await writeBackupFile(serialized.data.filename, serialized.data.json);
-    const shared = await shareBackupFile(written.uri);
+    writtenUri = written.uri;
+    shared = await shareBackupFile(written.uri);
     return ok({
       fileUri: written.uri,
       filename: serialized.data.filename,
@@ -659,18 +715,23 @@ export async function exportBackup(
       exportedAt: serialized.data.backup.exportedAt,
       counts: serialized.data.backup.metadata.counts,
     });
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error && error.message.trim().length > 0
-        ? error.message
-        : 'Unable to export backup file.';
-    return err('DB_ERROR', message);
+  } catch {
+    if (writtenUri) {
+      await deleteBackupFile(writtenUri);
+      writtenUri = null;
+    }
+    return err('DB_ERROR', 'Unable to export backup file. Please try again.');
+  } finally {
+    if (writtenUri && shared) {
+      const delayMs = options?.cleanupDelayMs ?? DEFAULT_EXPORT_CLEANUP_DELAY_MS;
+      scheduleBackupCleanup(writtenUri, delayMs);
+    }
   }
 }
 
 /**
- * Opens the system file picker, reads the selected JSON file, and validates it completely
- * BEFORE presenting confirmation to overwrite existing local data.
+ * Opens the system file picker, validates URI scheme/size, reads the JSON file,
+ * and validates its complete schema and invariants BEFORE user confirmation.
  */
 export async function pickAndValidateBackup(): Promise<Result<PickedBackupPreview>> {
   try {
@@ -679,7 +740,19 @@ export async function pickAndValidateBackup(): Promise<Result<PickedBackupPrevie
       return ok({ canceled: true });
     }
 
-    const rawJson = await readBackupFileText(picked.uri);
+    if (!isAllowedBackupUri(picked.uri)) {
+      return err('BACKUP_INVALID', BACKUP_URI_SCHEME_ERROR);
+    }
+
+    if (
+      typeof picked.sizeBytes === 'number' &&
+      Number.isFinite(picked.sizeBytes) &&
+      picked.sizeBytes > MAX_BACKUP_FILE_BYTES
+    ) {
+      return err('BACKUP_INVALID', BACKUP_SIZE_LIMIT_ERROR);
+    }
+
+    const rawJson = await readBackupFileText(picked.uri, picked.sizeBytes);
     const validated = validateBackupJson(rawJson);
     if (!validated.ok) {
       return validated;
@@ -693,7 +766,12 @@ export async function pickAndValidateBackup(): Promise<Result<PickedBackupPrevie
       backup: validated.data,
     });
   } catch (error: unknown) {
-    const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
-    return err('BACKUP_INVALID', `Unable to read the selected backup file.${detail}`);
+    if (
+      error instanceof Error &&
+      (error.message === BACKUP_SIZE_LIMIT_ERROR || error.message === BACKUP_URI_SCHEME_ERROR)
+    ) {
+      return err('BACKUP_INVALID', error.message);
+    }
+    return err('BACKUP_INVALID', 'Unable to read the selected backup file.');
   }
 }

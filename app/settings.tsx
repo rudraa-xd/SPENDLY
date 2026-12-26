@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorBanner } from '@/components/StateFeedback';
 import { COLORS, RADII, SPACING } from '@/constants/colors';
 import { useAppLockContext } from '@/hooks/useAppLock';
+import { cleanupStaleBackupExports } from '@/lib/backupIo';
 import { formatLocalDateTimeDisplay } from '@/lib/date';
 import {
   exportBackup,
@@ -44,6 +45,12 @@ export default function SettingsScreen() {
 
   const [lockMessage, setLockMessage] = useState<string | null>(null);
   const [lockError, setLockError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      void cleanupStaleBackupExports();
+    };
+  }, []);
 
   const handleExport = async () => {
     if (exporting) {
@@ -119,7 +126,7 @@ export default function SettingsScreen() {
     }
     setLockMessage(
       res.data
-        ? 'App Lock enabled. SPENDLY will lock on startup and after 30 seconds in the background.'
+        ? 'App Lock enabled. Spendly will lock on startup and after 30 seconds in the background.'
         : 'App Lock disabled.',
     );
   };
@@ -168,8 +175,8 @@ export default function SettingsScreen() {
               {'\n'}Accounts: {exportResult.counts.accounts} • Transactions:{' '}
               {exportResult.counts.transactions} • Savings: {exportResult.counts.savingsEntries}
               {exportResult.shared
-                ? '\nShare sheet opened for saving.'
-                : '\nSaved to app document storage.'}
+                ? '\nShare sheet opened for saving. Temporary cache copy will be cleaned automatically.'
+                : '\nSaved to temporary app cache storage.'}
             </Text>
           </View>
         ) : null}
@@ -197,7 +204,7 @@ export default function SettingsScreen() {
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Restore Backup</Text>
         <Text style={styles.description}>
-          Restores a validated SPENDLY v1 JSON backup from device storage. Every account, reference,
+          Restores a validated Spendly v1 JSON backup from device storage. Every account, reference,
           savings mirror, and chronological balance is verified before modifying your database.
         </Text>
 
@@ -343,7 +350,7 @@ export default function SettingsScreen() {
         ) : null}
 
         <Text style={styles.mutedNote}>
-          SPENDLY never stores fingerprints, PINs, or device passwords and works 100% offline.
+          Spendly never stores fingerprints, PINs, or device passwords and works 100% offline.
         </Text>
       </View>
     </ScrollView>

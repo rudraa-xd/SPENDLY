@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButtons } from '@/components/ActionButtons';
 import { BalanceCard } from '@/components/BalanceCard';
+import { BrandMark } from '@/components/BrandMark';
 import { EntryRow } from '@/components/EntryRow';
 import { EmptyStateCard, ErrorBanner } from '@/components/StateFeedback';
 import { COLORS, RADII, SPACING } from '@/constants/colors';
@@ -65,9 +66,12 @@ export default function DashboardScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <View>
-            <Text style={styles.brand}>SPENDLY</Text>
-            <Text style={styles.subtitle}>Personal Offline Ledger</Text>
+          <View style={styles.brandRow}>
+            <BrandMark size={38} withBorder />
+            <View>
+              <Text style={styles.brand}>Spendly</Text>
+              <Text style={styles.subtitle}>Personal Offline Ledger</Text>
+            </View>
           </View>
           <View style={styles.headerActions}>
             <Pressable
@@ -212,11 +216,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
   brand: {
     fontSize: 22,
     fontWeight: '800',
     color: COLORS.textPrimary,
-    letterSpacing: 0.4,
+    letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 12,

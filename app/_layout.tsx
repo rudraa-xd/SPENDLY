@@ -3,19 +3,29 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BrandMark } from '@/components/BrandMark';
 import { LockScreen } from '@/components/LockScreen';
 import { COLORS } from '@/constants/colors';
 import { ensureDatabaseReady } from '@/db/migrate';
 import { AppLockContext, useAppLock } from '@/hooks/useAppLock';
+import { cleanupStaleBackupExports } from '@/lib/backupIo';
 
 type InitState = { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
 
-function AppLockGate() {
+export function AppLockGate() {
   const appLock = useAppLock();
 
   return (
     <AppLockContext.Provider value={appLock}>
-      <View style={appLock.isLocked ? styles.hidden : styles.flex}>
+      {appLock.isLocked ? (
+        <LockScreen
+          isAuthenticating={appLock.isAuthenticating}
+          authError={appLock.authError}
+          onUnlock={() => {
+            void appLock.unlock();
+          }}
+        />
+      ) : (
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: COLORS.surface },
@@ -37,17 +47,7 @@ function AppLockGate() {
           />
           <Stack.Screen name="settings" options={{ title: 'Settings & Backup' }} />
         </Stack>
-      </View>
-
-      {appLock.isLocked ? (
-        <LockScreen
-          isAuthenticating={appLock.isAuthenticating}
-          authError={appLock.authError}
-          onUnlock={() => {
-            void appLock.unlock();
-          }}
-        />
-      ) : null}
+      )}
     </AppLockContext.Provider>
   );
 }
@@ -60,6 +60,7 @@ export default function RootLayout() {
 
     ensureDatabaseReady()
       .then(() => {
+        void cleanupStaleBackupExports();
         if (!cancelled) {
           setInitState({ status: 'ready' });
         }
@@ -80,10 +81,12 @@ export default function RootLayout() {
   if (initState.status === 'loading') {
     return (
       <SafeAreaProvider>
-        <View style={styles.center}>
-          <StatusBar style="dark" />
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Initializing SPENDLY...</Text>
+        <View style={styles.loadingScreen}>
+          <StatusBar style="light" />
+          <BrandMark size={84} withBorder />
+          <Text style={styles.loadingTitle}>Spendly</Text>
+          <ActivityIndicator size="small" color={COLORS.brandCyan} style={styles.spinner} />
+          <Text style={styles.loadingText}>Initializing Spendly...</Text>
         </View>
       </SafeAreaProvider>
     );
@@ -110,12 +113,6 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  hidden: {
-    display: 'none',
-  },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -123,11 +120,28 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: COLORS.background,
   },
+  loadingScreen: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: COLORS.brandBg,
+  },
+  loadingTitle: {
+    marginTop: 14,
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    color: COLORS.brandCore,
+  },
+  spinner: {
+    marginTop: 20,
+  },
   loadingText: {
-    marginTop: 12,
-    fontSize: 14,
+    marginTop: 10,
+    fontSize: 13,
     fontWeight: '600',
-    color: COLORS.textSecondary,
+    color: '#CBD5E1',
   },
   errorTitle: {
     fontSize: 18,
